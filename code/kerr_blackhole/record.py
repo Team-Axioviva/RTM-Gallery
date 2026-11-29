@@ -23,7 +23,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 
 
 def render(out_path=None, fps=60):
-    out = out_path or os.path.expanduser("~/gallary/video/kerr_blackhole.mp4")
+    out = out_path or os.path.expanduser(
+        "~/gallary/sample-video/kerr_blackhole.mp4")
     t0 = time.time()
     srv = FrameServer(KerrBlackHole)
     times = srv.frame_times(fps)

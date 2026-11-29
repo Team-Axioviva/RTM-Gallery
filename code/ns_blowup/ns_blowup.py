@@ -101,29 +101,29 @@ SIG_K, SIG_X0 = 3.5, 0.30
 EQ_CORNER_W = 4.7
 
 # -------------------------------------------------------------- style table --
-BG = "#070b14"
-GOLD = np.array([0.949, 0.776, 0.424])
-CYAN = np.array([0.435, 0.839, 0.800])
-INK = np.array([0.937, 0.914, 0.863])
-WHITE = np.array([1.000, 0.964, 0.910])
-DIM = np.array([0.482, 0.576, 0.651])
-AXIS_COL = {0: np.array([0.82, 0.42, 0.42]),
-            1: np.array([0.42, 0.72, 0.42]),
-            2: np.array([0.42, 0.55, 0.85])}
-DEEP = np.array([0.060, 0.240, 0.420])
-SHALLOW = np.array([0.170, 0.640, 0.820])
-HOT = np.array([0.930, 0.970, 1.000])
-CREAM = np.array([1.0, 0.94, 0.82])
-RIMC = np.array([0.32, 0.80, 0.78])
+BG = "#000000"
+GOLD = np.array([0.090, 0.714, 0.812])   # style v2: BLUE1
+CYAN = np.array([1.000, 0.941, 0.000])   # style v2: YELLOW
+INK = np.array([1.000, 0.980, 0.984])
+WHITE = np.array([1.0, 1.0, 1.0])
+DIM = np.array([0.510, 0.518, 0.506])
+AXIS_COL = {0: np.array([0.937, 0.325, 0.173]),   # palette red
+            1: np.array([0.196, 0.624, 0.208]),   # palette green
+            2: np.array([0.129, 0.478, 0.784])}   # palette deep blue
+DEEP = np.array([0.071, 0.227, 0.322])
+SHALLOW = np.array([0.090, 0.714, 0.812])
+HOT = np.array([1.000, 0.980, 0.984])
+CREAM = np.array([1.0, 1.0, 1.0])
+RIMC = np.array([0.09, 0.71, 0.81])
 
 LIGHT = np.array([-0.72, -0.28, 0.63]); LIGHT = LIGHT / np.linalg.norm(LIGHT)
-AMBIENT, DIFFUSE, SPECULAR, SHININESS, RIM = 0.20, 0.95, 0.30, 38, 0.30
+AMBIENT, DIFFUSE, SPECULAR, SHININESS, RIM = 0.30, 0.90, 0.12, 32, 0.15
 FOCAL = 20.0
 
-GOLD_HEX = "#f2c66d"
-WHITE_HEX = "#fff6e8"
-INK_HEX = "#efe9dc"
-DIM_HEX = "#7b93a6"
+GOLD_HEX = "#17B6CF"
+WHITE_HEX = "#FFFFFF"
+INK_HEX = "#FFFAFB"
+DIM_HEX = "#828481"
 
 
 def ss(t, a, b):
@@ -242,7 +242,7 @@ class NSBlowup(ThreeDScene):
             r"\frac{\partial u}{\partial t} + (u\cdot\nabla)\,u",
             r"-\nu\,\Delta u + \nabla p",
             r"= f,\qquad \nabla\cdot u = 0",
-            font_size=46,
+            font_size=48,
         )
         self.eq_base_colors = [GOLD, CYAN, GOLD]
         for i, sm in enumerate(self.eq):
@@ -250,7 +250,7 @@ class NSBlowup(ThreeDScene):
         self.eq_natw = float(self.eq.width)
         self.eq_scale_corner = EQ_CORNER_W / self.eq_natw
         self.eq.scale_to_fit_width(EQ_CORNER_W)
-        self.eq.to_corner([-1, 1, 0], buff=0.62)
+        self.eq.move_to([0.0, 1.8, 0.0])   # style v2: centred upper, no corner
         self.corner_center = self.eq.get_center()
         self.eq.scale_to_fit_width(self.eq_natw)
         self.eq.move_to([0, 0, 0])
@@ -265,9 +265,9 @@ class NSBlowup(ThreeDScene):
             lab.set_opacity(0.0)
             self.labels[name] = lab
 
-        # --- |u| colour legend (bottom-left) --------------------------------
+        # --- |u| colour legend (bottom, centred) ---------------------------
         self.leg_rects = []
-        n_strip, x0, y0, sw, sh = 26, -6.9, -3.9, 0.11, 0.16
+        n_strip, x0, y0, sw, sh = 26, -1.43, -3.3, 0.11, 0.16
         for i in range(n_strip):
             m = i / (n_strip - 1)
             r = Rectangle(width=sw, height=sh,
@@ -276,10 +276,10 @@ class NSBlowup(ThreeDScene):
             r.move_to([x0 + sw * (i + 0.5), y0, 0])
             r.set_opacity(0.0)
             self.leg_rects.append(r)
-        self.leg_slow = Text("slow", font_size=20, color=DIM_HEX)
+        self.leg_slow = Text("slow", font_size=24, color=DIM_HEX)
         self.leg_slow.move_to([x0 - 0.62, y0, 0])
         self.leg_slow.set_opacity(0.0)
-        self.leg_fast = Text("fast", font_size=20, color=WHITE_HEX)
+        self.leg_fast = Text("fast", font_size=24, color=WHITE_HEX)
         self.leg_fast.move_to([x0 + n_strip * sw + 0.62, y0, 0])
         self.leg_fast.set_opacity(0.0)
         self.leg_u = Text("|u|", font_size=24, color=INK_HEX)
@@ -289,16 +289,16 @@ class NSBlowup(ThreeDScene):
         # --- late caption: speeds diverge, core energy dies ------------------
         self.ke_cap = MathTex(
             r"\|u\|_{L^\infty}\to\infty,\qquad E_{core}\to 0",
-            font_size=30,
+            font_size=36,
         )
-        self.ke_cap.move_to([1.4, -3.85, 0])
+        self.ke_cap.move_to([0.0, -2.6, 0])
         self.ke_cap.set_opacity(0.0)
 
         # --- timer -----------------------------------------------------------
         self.timer = []
         for k in range(int(T_TOTAL) + 1):
             txt = Text(f"t = {k} s", font_size=28, color=DIM_HEX)
-            txt.to_corner([1, -1, 0], buff=0.62)
+            txt.move_to([0.0, -3.8, 0.0])
             txt.set_opacity(0.0)
             self.timer.append(txt)
         self.timer[0].set_opacity(1.0)
@@ -516,7 +516,7 @@ class NSBlowup(ThreeDScene):
         # so no streamline ever vanishes completely)
         base = np.clip(_ramp(m) * (0.30 + 0.70 * m)[:, None] + 0.05, 0.0, 1.0)
         base_q = np.repeat(base, 4, axis=0)
-        ndl = np.abs(self.str_n @ LIGHT) ** 0.85
+        ndl = np.abs(self.str_n @ LIGHT) ** 0.80
         ndv = np.abs(self.str_n @ vw)
         ndh = np.abs(self.str_n @ hw) ** SHININESS
         col = (base_q * (0.55 + 0.65 * ndl)[:, None]

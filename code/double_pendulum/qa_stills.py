@@ -113,6 +113,21 @@ piv = a[536:546, 956:966]
 check("pivot ink dot at frame centre", (piv[..., :3].max() > 0.8),
       f"max {piv.max():.3f}")
 
+# ---- trail continuity: ribbon covers the segment MIDPOINTS at the old
+# chunk boundaries (ages 14.5/29.5/44.5/59.5 had 1-frame gaps before) ----
+d3 = np.load(os.path.join(HERE, "data", "frames.npz"))
+ok_all = True
+for age in (8.5, 14.5, 29.5, 44.5, 59.5):
+    j = int(180 - age - 0.5)
+    mx = (d3["P2"][0, j] + d3["P2"][0, j + 1]) / 2.0
+    pxm = int(round(960 + mx[0] * 135))
+    pym = int(round(540 - mx[1] * 135))
+    box = a[pym - 5:pym + 6, pxm - 5:pxm + 6]
+    bmax = box.max()
+    ok_all &= bmax > 0.10
+check("trail ribbon continuous (midpoints lit at ages 8.5-59.5)", ok_all,
+      f"box max at age {age}: {bmax:.3f}")
+
 # ---- 2. no text (t=3 and t=16) ----
 for t, label in ((3.0, "t=3"), (16.0, "t=16")):
     a = load(t)
@@ -121,21 +136,30 @@ for t, label in ((3.0, "t=3"), (16.0, "t=16")):
     check(f"caption region bare ({label})", m1 < 0.08, f"mean {m1:.4f}")
     check(f"title region bare ({label})", m2 < 0.08, f"mean {m2:.4f}")
 
-# ---- 3. force arrows (t=10), right panel empty ----
+# ---- 3. net-force arrows only (t=10), no component arrows ----
 a = load(10.0)
 cy = cyan_mask(a)
-check("cyan tension arrows present at t=10", cy.sum() > 100, f"px {cy.sum()}")
-cyb = bbox(cy)
-if cyb:
-    w = cyb[2] - cyb[0]
-    h = cyb[3] - cyb[1]
-    check("tension arrows are big (longest side > 80 px)",
-          max(w, h) > 80, f"bbox {w}x{h}")
-else:
-    check("tension arrows are big (longest side > 80 px)", False)
+pz = cy[250:850, 600:1320]
+check("no component arrows: cyan absent in pendulum zone at t=10",
+      pz.sum() < 30, f"px {pz.sum()}")
 check("right panel region empty at t=10 (no legend)",
       region_mean(a, 1480, 1860, 300, 800) < 0.08,
       f"mean {region_mean(a, 1480, 1860, 300, 800):.4f}")
+
+# net force arrows (red) present, moderately sized at t=10
+red_mask = ((a[..., 0] > 0.8) & (a[..., 1] > 0.2) & (a[..., 1] < 0.5)
+            & (a[..., 2] < 0.35))
+rb = bbox(red_mask)
+if rb:
+    w = rb[2] - rb[0]
+    h = rb[3] - rb[1]
+    check("red net-force arrows present at t=10", red_mask.sum() > 150,
+          f"px {red_mask.sum()}")
+    check("net-force arrows smaller (longest side 60-300 px)",
+          60 < max(w, h) < 300, f"bbox {w}x{h}")
+else:
+    check("red net-force arrows present at t=10", False)
+    check("net-force arrows smaller (longest side 60-300 px)", False)
 
 # ---- 4. graph panel (t=16): three scrolling lanes ----
 a = load(16.0)
@@ -163,6 +187,12 @@ check("no cyan bleed into top lane", cyan_mask(lane_region(0.95, 2.15)).sum() < 
       f"px {cyan_mask(lane_region(0.95, 2.15)).sum()}")
 check("no gold bleed into middle lane", gold_mask(lane_region(-0.6, 0.6)).sum() < 30,
       f"px {gold_mask(lane_region(-0.6, 0.6)).sum()}")
+# NO white fill anywhere in the panel (open paths used to get a white
+# closed-chord fill; fixed with a background-coloured fill)
+pure_white = ((panel[..., 0] > 0.97) & (panel[..., 1] > 0.97)
+              & (panel[..., 2] > 0.97))
+check("no white fill in graph panel", pure_white.sum() < 300,
+      f"px {pure_white.sum()}")
 # letters left of the border (x=2.52 -> px 1300): L ink / V cyan / T gold
 lx = 1300
 check("letter L (ink) left of panel", ink_mask(a[312:352, 1280:1335]).sum() > 3,

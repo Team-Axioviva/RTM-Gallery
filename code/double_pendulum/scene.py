@@ -1,19 +1,21 @@
 r"""
-Double pendulum — RTM render (30 s @ 1080p60), v2.
+Double pendulum — RTM render (30 s @ 1080p60), v5.
 
 Timeline (no on-screen text — user rule 11-27):
   0-1 s    pendulum held at its IC, pivot at frame centre
-  1-6 s    swing
-  6-13 s   force diagram: gravity (ink) + rod tensions (gold/cyan) on both bobs
+  1-6 s    swing (continuous fading ribbon trails, MeshBatch)
+  6-13 s   force diagram: only the NET force on each bob (red arrows,
+           one per bob; components not drawn)
   13-30 s  L-t / V-t / T-t graph panel (right): three stacked scrolling lanes
            (L ink top, V cyan middle, T gold bottom), last 7 s visible with
            "now" pinned at the right edge. Single letters identify the lanes.
   20-30 s  chaos: two ghosts fade in AT the main pendulum's current state
            with theta2 += +-1e-3 (indistinguishable at the add), then diverge.
 
-One master Animation drives every mobject as a pure function of t
-(per-frame point writes via set_points_as_corners / put_start_and_end_on;
-timed fades via set_opacity ramps).
+One master Animation drives every mobject and the trail MeshBatch as a pure
+function of t (per-frame point writes via set_points_as_corners /
+put_start_and_end_on; timed fades via set_opacity ramps; ribbon alphas in
+mesh colours).
 """
 import ctypes
 import os
@@ -23,6 +25,7 @@ import numpy as np
 import real_time_manim  # noqa: F401  (must be first)
 from real_time_manim import (Scene, Text, Line, Circle, VMobject, VGroup,
                              Dot, Animation, RIGHT, DOWN, UP, LEFT)
+from real_time_manim.mesh import MeshBatch
 from real_time_manim.vulkan_bind import MLWindow
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -40,12 +43,12 @@ KE30, PE30, LAG30 = KE[IDX30], PE[IDX30], LAG[IDX30]
 N30 = len(IDX30)
 
 # ---- style (rtm-style-params table) ----
-BG = "#070b14"
-INK = "#efe9dc"
-DIM = "#7b93a6"
-GOLD = "#f2c66d"
-CYAN = "#6fd6cd"
-WHITE = "#fff6e8"
+BG = "#000000"
+INK = "#FFFAFB"
+DIM = "#828481"
+GOLD = "#17B6CF"   # style v2: BLUE1
+CYAN = "#FFF000"   # style v2: YELLOW
+WHITE = "#FFFFFF"
 
 FPS = 60.0
 DUR = 30.0
@@ -54,16 +57,23 @@ PIV3 = np.array([0.0, 0.0, 0.0])          # pendulum at frame centre
 PEND_COL = [GOLD, WHITE, DIM]             # main, ghost+, ghost-
 PEND_W = [5.5, 3.0, 3.0]                  # rod stroke widths
 
-F_SCALE = 0.045
-F_CAP = 1.8
+NET_SCALE = 0.07         # net-force arrows only; smaller than the v6 unified scale
+NET_CAP = 2.0            # display saturation for whip spikes
 F_MIN = 0.05
 F_PAD = 0.11
 HEAD_L, HEAD_W = 0.22, 0.09
 
-TRAIL_N = 120
-TRAIL_CHUNKS = 8
-CHUNK_LEN = TRAIL_N // TRAIL_CHUNKS
-TRAIL_OP = 0.5            # newest-chunk opacity; older chunks fade to ~0.06
+# ---- continuous ribbon trails (MeshBatch) ----
+TRAIL_N = 120            # trail length in frames (2 s)
+TRAIL_OP = 0.5           # head opacity; tail fades quadratically
+TR_FADE = 0.875          # tail keeps (1 - TR_FADE)^2 of head opacity
+TR_W = 0.018             # ribbon half-width (world) ~4.9 px full width
+TRAIL_RGB = {            # (r, g, b) floats for the mesh colours
+    "gold": (0.949, 0.776, 0.427),
+    "white": (1.0, 0.965, 0.910),
+    "dim": (0.482, 0.576, 0.651),
+}
+RED = "#ef532c"          # net force arrows (style-table red)
 
 # ---- graph panel geometry (right side): three stacked scrolling lanes ----
 GX0, GX1 = 2.8, 6.9
@@ -107,10 +117,11 @@ def make_arrow(color, width=7):
     line.set_stroke(color, width)
     head = VMobject()
     head.set_stroke(color, 3.5)
+    head.set_fill(color, 1.0)   # solid triangle (painter fills closed paths)
     return VGroup(line, head)
 
 
-def set_arrow(grp, tail, vec, alpha):
+def set_arrow(grp, tail, vec, alpha, scale=NET_SCALE, cap=NET_CAP):
     """Place arrow grp (line + triangle head) from tail along vec."""
     line, head = grp
     L = float(np.hypot(vec[0], vec[1]))
@@ -118,7 +129,7 @@ def set_arrow(grp, tail, vec, alpha):
         grp.set_opacity(0.0)
         return
     u = vec / L
-    length = min(L * F_SCALE, F_CAP)
+    length = min(L * scale, cap)
     # clamp tip inside frame (half-extents 7.05 x 3.92)
     for _ in range(60):
         tip = tail + u * length
@@ -141,11 +152,15 @@ def set_arrow(grp, tail, vec, alpha):
 class PendAnim(Animation):
     def __init__(self, mobs, **kwargs):
         super().__init__(Dot(point=np.zeros(3), radius=0.001), **kwargs)
-        (self.rod, self.bob, self.trail, self.arrows,
-         self.panel, self.curves) = mobs
+        (self.rod, self.bob, self.mesh, self.arrows,
+         self.frame, self.baselines, self.curves) = mobs
+        self.trail_col = [TRAIL_RGB["gold"], TRAIL_RGB["white"],
+                          TRAIL_RGB["dim"]]
+        self.qs = self.mesh.quads
+        self.cs = self.mesh.colors
 
     def write_frame(self, k, t):
-        # ---- pendulums (rods, bobs, trails) ----
+        # ---- pendulums (rods, bobs) ----
         ghost_a = sstep((t - 20.0) / 1.0)
         for i in range(3):
             p1 = P1[i, k]
@@ -160,33 +175,46 @@ class PendAnim(Animation):
             self.rod[i][1].set_opacity(a)
             self.bob[i][0].set_opacity(a)
             self.bob[i][1].set_opacity(a)
-            # trail: last TRAIL_N bob2 positions, pure function of frame k,
-            # split into age chunks with per-chunk opacity (RTM ignores
-            # stroke opacity; object opacity works and repaints)
+
+        # ---- continuous ribbon trails (MeshBatch, one quad per segment) ----
+        self.cs[:, :, 3] = 0.0
+        for i in range(3):
             t0 = 1.05 if i == 0 else 20.05
             k0 = int(np.ceil(t0 * FPS))
-            for c in range(TRAIL_CHUNKS):
-                c_lo = max(k - (c + 1) * CHUNK_LEN + 1, k0)
-                c_hi = k - c * CHUNK_LEN
-                if c_hi >= c_lo:
-                    pts = P2[i, c_lo:c_hi + 1]
-                    self.trail[i][c].set_points_as_corners(
-                        np.column_stack([pts, np.full(len(pts), 0.05)]))
-                    self.trail[i][c].set_opacity(
-                        a * TRAIL_OP * (1.0 - c / TRAIL_CHUNKS))
-                else:
-                    self.trail[i][c].set_opacity(0.0)
+            start = max(k0, k - TRAIL_N + 1)
+            a_glob = 1.0 if i == 0 else ghost_a
+            if k > start and a_glob > 1e-4:
+                pts = P2[i, start:k + 1]
+                nseg = pts.shape[0] - 1
+                d = np.diff(pts, axis=0)
+                leng = np.hypot(d[:, 0], d[:, 1]) + 1e-9
+                nrm = np.column_stack([-d[:, 1] / leng, d[:, 0] / leng])
+                off = nrm * TR_W
+                p0 = pts[:-1]
+                p1 = pts[1:]
+                q0 = i * TRAIL_N
+                sl = slice(q0, q0 + nseg)
+                self.qs[sl, 0, :2] = p0 - off
+                self.qs[sl, 1, :2] = p0 + off
+                self.qs[sl, 2, :2] = p1 + off
+                self.qs[sl, 3, :2] = p1 - off
+                self.qs[sl, :, 2] = 0.0
+                u = (np.arange(nseg, 0, -1) - 0.5) / TRAIL_N
+                alpha = TRAIL_OP * (1.0 - TR_FADE * np.clip(u, 0.0, 1.0)) ** 2
+                self.cs[sl, :, :3] = self.trail_col[i]
+                self.cs[sl, :, 3] = (alpha * a_glob)[:, None]
 
-        # ---- force diagram (phase 2) ----
+        # ---- force diagram (phase 2): NET force only, one red arrow per bob
         f_a = sstep((t - 6.0) / 0.8) * (1.0 - sstep((t - 12.8) / 0.6))
-        for j in range(5):
-            f = FMAIN[k, j]
-            tail = P1[0, k] if j < 3 else P2[0, k]
-            set_arrow(self.arrows[j], tail, f, f_a)
+        f_net1 = FMAIN[k, 0] + FMAIN[k, 1] + FMAIN[k, 2]   # on bob1
+        f_net2 = FMAIN[k, 3] + FMAIN[k, 4]                 # on bob2
+        set_arrow(self.arrows[0], P1[0, k], f_net1, f_a)
+        set_arrow(self.arrows[1], P2[0, k], f_net2, f_a)
 
         # ---- L-t / V-t / T-t graph (phase 3): three scrolling lanes ----
         e_a = sstep((t - G_E_IN) / G_FADE)
-        self.panel.set_opacity(e_a)
+        self.frame.set_opacity(e_a)
+        self.baselines.set_opacity(e_a)
         if e_a > 1e-4:
             hi = min(int(t * 30), N30 - 1)
             lo = max(hi - WIN_PTS + 1, 0)
@@ -223,10 +251,16 @@ class DoublePendulum(Scene):
         patch_background(win)
         self.camera.background_color = BG
 
-        FONT = "Baskerville"
+        FONT = "Times New Roman"
+
+        # ---- trail MeshBatch (continuous ribbons, under the painter) ----
+        mesh = MeshBatch()
+        mesh.quads = np.zeros((3 * TRAIL_N, 4, 3), dtype=np.float64)
+        mesh.colors = np.zeros((3 * TRAIL_N, 4, 4), dtype=np.float32)
+        win.set_mesh(mesh)
 
         # pendulum: 3 x (rod1, rod2), (bob1, bob2)
-        rod, bob, trail = [], [], []
+        rod, bob = [], []
         for i in range(3):
             col = PEND_COL[i]
             w = PEND_W[i]
@@ -241,19 +275,14 @@ class DoublePendulum(Scene):
             b1.set_stroke(INK if i == 0 else BG, 2.0 if i == 0 else 1.0)
             b2.set_stroke(INK if i == 0 else BG, 2.0 if i == 0 else 1.0)
             bob.append([b1, b2])
-            tr = [VMobject() for _ in range(TRAIL_CHUNKS)]
-            for tch in tr:
-                tch.set_stroke(col, 2.5)
-            trail.append(tr)
             self.add(r1, r2, b1, b2)
-            for tch in tr:
-                self.add(tch)
 
         pivot = Circle(radius=0.075, color=INK).set_fill(INK, 1.0)
         self.add(pivot)
 
-        # force arrows on the main pendulum: [g1, T1, T21, g2, T2]
-        arrows = [make_arrow(c, 5) for c in (INK, GOLD, CYAN, INK, CYAN)]
+        # force arrows on the main pendulum: NET force only — one red
+        # arrow per bob
+        arrows = [make_arrow(RED, 8) for _ in range(2)]
         for grp in arrows:
             grp.set_opacity(0.0)
             self.add(grp)
@@ -281,29 +310,35 @@ class DoublePendulum(Scene):
             ln.set_stroke(DIM, 0.8)
         # single-letter curve identifiers, left of the border, lane-centred
         letters = [
-            Text("L", font=FONT, font_size=22, color=INK),
-            Text("V", font=FONT, font_size=22, color=CYAN),
-            Text("T", font=FONT, font_size=22, color=GOLD),
+            Text("L", font=FONT, font_size=24, color=INK),
+            Text("V", font=FONT, font_size=24, color=CYAN),
+            Text("T", font=FONT, font_size=24, color=GOLD),
         ]
         letters[0].move_to(np.array([GX0 - 0.28, L_C, 0.0]))
         letters[1].move_to(np.array([GX0 - 0.28, V_C, 0.0]))
         letters[2].move_to(np.array([GX0 - 0.28, T_C, 0.0]))
-        panel = VGroup(border, baselines, *letters)
-        panel.set_opacity(0.0)
-        self.add(panel)
+        frame = VGroup(border, *letters)
+        frame.set_opacity(0.0)
+        self.add(frame)
 
         curves = [VMobject() for _ in range(3)]
         for curve, col in zip(curves, (INK, CYAN, GOLD)):
             curve.set_stroke(col, 3.0)
+            curve.set_fill(BG, 1.0)   # invisible closed-chord fill
             curve.set_opacity(0.0)
             self.add(curve)
+
+        # baselines painted AFTER the curves so the BG-coloured curve fills
+        # (between curve and chord) cannot erase them
+        baselines.set_opacity(0.0)
+        self.add(baselines)
 
         # 30 Hz curve sources + per-lane y-maps: L (ink), V (cyan), T (gold)
         yL = lambda a: L_C + a / E0 * L_HALF
         yV = lambda a: V_C - VT_HALF + a / E0 * 2.0 * VT_HALF
         yT = lambda a: T_C - VT_HALF + a / E0 * 2.0 * VT_HALF
 
-        mobs = (rod, bob, trail, arrows, panel, curves)
+        mobs = (rod, bob, mesh, arrows, frame, baselines, curves)
         anim = PendAnim(mobs, run_time=DUR)
         anim.curve_maps = [(curves[0], LAG30, yL), (curves[1], PE30, yV),
                            (curves[2], KE30, yT)]
