@@ -2,11 +2,11 @@
 
 ## finished
 
-three-body chaos,boy surface, four-d-mandelbrot, langton's ant, thurston
+three-body chaos,boy surface, four-d-mandelbrot, thurston, double pendulum
 
 ## ongoing
 
-hydrogen atom, kerr-backhole, navier-stokes, double pendulum, casmir
+hydrogen atom, kerr-backhole, navier-stokes, casmir, langton's ant
 
 ## undone
 
