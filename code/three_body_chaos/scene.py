@@ -76,7 +76,7 @@ Q_TOT += 3 * N_TRAIL
 _ages = np.arange(N_TRAIL) / 60.0
 FAC_TRAIL = np.maximum(1.0 - _ages / T_TRAIL, 0.0) ** FADE_EXP
 
-BG = np.array([0.02745098, 0.04313725, 0.07843137])   # #070b14
+BG = np.array([0.0, 0.0, 0.0])   # #000000
 ARROW_Z = 0.005
 
 FPS = 60
@@ -92,7 +92,7 @@ W_PAIR = float(os.environ.get("T3B_PAIR_W", W_PAIR))
 NO_NET = os.environ.get("T3B_NO_NET") == "1"
 NO_PAIR = os.environ.get("T3B_NO_PAIR") == "1"
 
-INK = ManimColor("#efe9dc")
+INK = ManimColor("#FFFAFB")
 
 
 def sstep(x):
@@ -224,17 +224,17 @@ class ThreeBodyChaos(ThreeDScene):
         self.play = win.play
 
         patch_background(win)
-        self.camera.background_color = "#070b14"
+        self.camera.background_color = "#000000"
         self.camera.set_phi(15 * DEGREES)
         self.camera.set_theta(-90 * DEGREES)
         self.camera.set_zoom(ZOOM)
 
-        cap_net = Text("net force on each star", font="Baskerville",
+        cap_net = Text("net force on each star", font="Times New Roman",
                        font_size=24, color=INK)
-        cap_net.to_corner(np.array([-1, -1, 0]), buff=0.62)
-        cap_pair = Text("force by each star on each star", font="Baskerville",
+        cap_net.move_to([0.0, -2.6, 0.0])
+        cap_pair = Text("force by each star on each star", font="Times New Roman",
                         font_size=24, color=INK)
-        cap_pair.to_corner(np.array([-1, -1, 0]), buff=0.62).shift(UP * 0.55)
+        cap_pair.move_to([0.0, -2.6, 0.0]).shift(UP * 0.55)
         cap_net.set_opacity(0.0)
         cap_pair.set_opacity(0.0)
         self.add_fixed_in_frame_mobjects(cap_net, cap_pair)

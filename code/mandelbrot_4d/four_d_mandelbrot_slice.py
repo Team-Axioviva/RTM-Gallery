@@ -62,20 +62,20 @@ from real_time_manim.vulkan_bind import MLWindow
 # ---------------------------------------------------------------------------
 # look
 # ---------------------------------------------------------------------------
-BG_RGB = np.array([0.0275, 0.0431, 0.0784])
+BG_RGB = np.array([0.0, 0.0, 0.0])
 
 SURFACE_PALETTE = np.array(
     [
-        [0.020, 0.055, 0.115],
-        [0.040, 0.180, 0.280],
-        [0.050, 0.420, 0.520],
-        [0.220, 0.720, 0.720],
-        [0.950, 0.760, 0.380],
-        [1.000, 0.940, 0.820],
+        [0.000, 0.000, 0.000],
+        [0.071, 0.227, 0.322],
+        [0.090, 0.714, 0.812],
+        [0.129, 0.478, 0.784],
+        [0.937, 0.325, 0.173],
+        [1.000, 0.941, 0.000],
     ]
 )
-WARM = np.array([1.0, 0.94, 0.82]) * 0.30  # unused (matte shading)
-COOL = np.array([0.32, 0.80, 0.78]) * 0.30
+WARM = np.array([1.0, 0.94, 0.0]) * 0.30  # unused (matte shading)
+COOL = np.array([0.09, 0.71, 0.81]) * 0.15
 
 # light fixed in scene space (rides the slice, like a studio light)
 LIGHT = np.array([-0.72, -0.28, 0.63])
@@ -541,7 +541,7 @@ class SliceTube:
             # matte shading: diffuse + a soft rim only (no specular - the
             # scene-fixed light made it slide/jump across the surface while
             # the camera orbited)
-            col = base[:, None, :] * (0.20 + 0.95 * ndl ** 0.85)[..., None]
+            col = base[:, None, :] * (0.30 + 0.90 * ndl ** 0.80)[..., None]
             col = col + ((1.0 - ndv) ** 4.0)[..., None] * COOL
             col = np.clip(col, 0.0, 1.0)
             col = np.concatenate([col, np.ones(col.shape[:2] + (1,))], axis=2)
@@ -682,7 +682,7 @@ class FourDSlice(ThreeDScene):
     def construct(self):
         win = MLWindow(1920, 1080)
         win.scene = self
-        self.camera.background_color = "#070b14"
+        self.camera.background_color = "#000000"
         self.set_camera_orientation(phi=0.0, theta=-90.0 * DEGREES, zoom=1.0)
 
         xs, R = radius_profile()

@@ -8,7 +8,7 @@ What it shows
 2. c is lifted into the quaternions ℍ.  Because quaternion squaring commutes
    with every rotation of (i, j, k), the 4D Mandelbrot set is exactly the
    complex one spun around the real axis.  The animation lathes the 2D outline
-   into that solid of revolution, with a gold meridian riding the sweep.
+   into that solid of revolution, with a cyan-blue meridian riding the sweep.
 3. A hyperplane w = const cuts the 4D solid; its 3D slice is the same vase
    with every radius r replaced by sqrt(r^2 - w^2), so the thin filaments
    disappear first.
@@ -62,14 +62,14 @@ from real_time_manim.vulkan_bind import MLWindow
 # --------------------------------------------------------------------------
 # look
 # --------------------------------------------------------------------------
-BG = "#070b14"
-BG_RGB = np.array([0.0275, 0.0431, 0.0784])
-INK = "#efe9dc"
-DIM = "#7b93a6"
-FAINT = "#3d5468"
-GOLD = "#f2c66d"
-CYAN = "#6fd6cd"
-WHITE = "#fff6e8"
+BG = "#000000"
+BG_RGB = np.array([0.0, 0.0, 0.0])
+INK = "#FFFAFB"
+DIM = "#828481"
+FAINT = "#414240"
+BLUE1 = "#17B6CF"
+YELLOW = "#FFF000"
+WHITE = "#FFFFFF"
 
 # --------------------------------------------------------------------------
 # maths / geometry
@@ -91,23 +91,23 @@ N_AZ = 56
 # palette for the surface / image (low -> high escape time)
 PALETTE = np.array(
     [
-        [0.030, 0.070, 0.140],
-        [0.055, 0.220, 0.360],
-        [0.100, 0.550, 0.600],
-        [0.450, 0.880, 0.720],
-        [0.980, 0.800, 0.420],
-        [1.000, 0.970, 0.900],
+        [0.000, 0.000, 0.000],
+        [0.071, 0.227, 0.322],
+        [0.090, 0.714, 0.812],
+        [0.129, 0.478, 0.784],
+        [0.937, 0.325, 0.173],
+        [1.000, 0.941, 0.000],
     ]
 )
 
 SURFACE_PALETTE = np.array(
     [
-        [0.020, 0.055, 0.115],
-        [0.040, 0.180, 0.280],
-        [0.050, 0.420, 0.520],
-        [0.220, 0.720, 0.720],
-        [0.950, 0.760, 0.380],
-        [1.000, 0.940, 0.820],
+        [0.000, 0.000, 0.000],
+        [0.071, 0.227, 0.322],
+        [0.090, 0.714, 0.812],
+        [0.129, 0.478, 0.784],
+        [0.937, 0.325, 0.173],
+        [1.000, 0.941, 0.000],
     ]
 )
 
@@ -166,14 +166,14 @@ def hero_image(esc, maxit=MAXIT):
     bloom = np.asarray(
         halo_img.filter(ImageFilter.GaussianBlur(9)), dtype=np.float32
     ) / 255.0
-    warm = np.array([0.95, 0.72, 0.30])
-    cool = np.array([0.30, 0.85, 0.82])
+    warm = np.array([1.00, 0.94, 0.00])
+    cool = np.array([0.09, 0.71, 0.81])
     rgb = np.clip(
-        rgb + bloom[..., None] * (0.55 * warm) + (bloom**2)[..., None] * (0.30 * cool),
+        rgb + bloom[..., None] * (0.30 * warm) + (bloom**2)[..., None] * (0.25 * cool),
         0.0,
         1.0,
     )
-    rgb[inside] = np.array([0.012, 0.017, 0.034])
+    rgb[inside] = np.array([0.0, 0.0, 0.0])
     # let the far exterior fall away into the scene background
     far = smoothstep((esc - 2.0) / 12.0)
     rgb = BG_RGB + (rgb - BG_RGB) * far[..., None]
@@ -400,10 +400,10 @@ class Vase:
         ndh = np.clip(nx * h[0] + ny * h[1] + nz * h[2], 0.0, 1.0)
 
         base = self.base
-        col = base[:, None, :] * (0.20 + 0.95 * ndl[..., None] ** 0.85)
-        col = col + (ndh**38)[..., None] * np.array([1.0, 0.94, 0.82]) * 0.30
+        col = base[:, None, :] * (0.30 + 0.90 * ndl[..., None] ** 0.80)
+        col = col + (ndh**32)[..., None] * np.array([1.0, 1.0, 1.0]) * 0.12
         rim = (1.0 - ndv) ** 4.0
-        col = col + rim[..., None] * np.array([0.32, 0.80, 0.78]) * 0.30
+        col = col + rim[..., None] * np.array([0.09, 0.71, 0.81]) * 0.15
         col = np.clip(col, 0.0, 1.0)
 
         n_vis = int(round(np.clip(reveal, 0.0, 1.0) * self.n_az))
@@ -457,26 +457,26 @@ class Story(Animation):
         keep = 1.0 - fade
 
         # act 1: the complex set
-        img_op = ramp(t, 1.1, 2.4) * (1.0 - ramp(t, 9.0, 9.9))
+        img_op = ramp(t, 0.8, 2.0) * (1.0 - ramp(t, 9.0, 9.9))
         if self.image_mobj is not None:
             self.image_mobj.set_opacity(img_op)
 
-        phi = np.radians(38.0) * smoothstep(ramp(t, 9.4, 12.2))
+        phi = np.radians(38.0) * smoothstep(ramp(t, 14.0, 19.0))
         zoom = (
             1.0
-            + 0.04 * ramp(t, 4.6, 8.8)
-            - 0.16 * ramp(t, 9.4, 12.6)
-            + 0.04 * ramp(t, 12.6, 20.0)
+            + 0.10 * ramp(t, 4.8, 14.0)
+            - 0.22 * ramp(t, 14.0, 18.0)
+            + 0.04 * ramp(t, 18.0, 19.0)
         )
         self.camera.set_phi(phi)
         self.camera.set_theta(
-            np.radians(-90.0 + 16.0 * ramp(t, 9.4, 14.0))
+            np.radians(-90.0 + 16.0 * ramp(t, 14.0, 19.0))
         )
         self.camera.set_zoom(zoom)
 
-        # lathe reveal, then a slow spin of the gold blade
-        reveal = ramp(t, 9.7, 14.6)
-        spin = 2.0 * np.pi * (0.06 * max(0.0, t - 13.0))
+        # lathe reveal, then a slow spin of the blade
+        reveal = ramp(t, 14.6, 19.6)
+        spin = 2.0 * np.pi * (0.06 * max(0.0, t - 14.0))
         dx = 1.55 * ramp(t, 31.0, 33.4)
 
         # 4D slicing
@@ -500,33 +500,33 @@ class Story(Animation):
             self.vase.mesh.quads = np.empty((0, 4, 3))
             self.vase.mesh.colors = np.empty((0, 4, 4))
 
-        # gold cross-section + lathe blade (stroke only: set_opacity fills)
+        # warm-white cross-section + cyan-blue lathe blade (stroke only)
         self.outline.set_points_as_corners(
             self.outline_base + np.array([dx, 0.0, 0.0])
         )
         self.outline.set_stroke(
-            color=ManimColor(GOLD), width=2.4,
+            color=ManimColor(INK), width=2.0,
             opacity=0.95 * ramp(t, 8.0, 9.2) * (1.0 - 0.6 * ramp(t, 31.5, 33.0))
             * (1.0 - 0.45 * (w / max(wmax, 1e-9))) * keep,
         )
         self.blade.set_points_as_corners(self.vase.meridian(w, np.pi + spin, dx))
         self.blade.set_stroke(
-            color=ManimColor(GOLD), width=2.0,
-            opacity=0.9 * ramp(t, 9.7, 10.4) * (1.0 - ramp(t, 14.8, 16.2)) * keep,
+            color=ManimColor(BLUE1), width=2.0,
+            opacity=0.9 * ramp(t, 14.6, 15.3) * (1.0 - ramp(t, 19.8, 21.2)) * keep,
         )
 
         # HUD
         caps = self.hud
-        caps["title"].set_opacity(ramp(t, 0.0, 1.1) * keep)
-        caps["subtitle"].set_opacity(ramp(t, 0.0, 1.1) * keep)
-        caps["cap1"].set_opacity(ramp(t, 3.2, 4.0) * (1.0 - ramp(t, 8.1, 8.7)) * keep)
-        caps["quat"].set_opacity(ramp(t, 10.3, 11.2) * (1.0 - ramp(t, 12.0, 12.8)) * keep)
-        caps["spin"].set_opacity(ramp(t, 12.9, 13.8) * (1.0 - ramp(t, 18.4, 19.4)) * keep)
+        caps["title"].set_opacity(ramp(t, 0.0, 0.8) * (1.0 - ramp(t, 4.0, 4.8)) * keep)
+        caps["subtitle"].set_opacity(ramp(t, 0.0, 0.8) * (1.0 - ramp(t, 4.0, 4.8)) * keep)
+        caps["cap1"].set_opacity(ramp(t, 4.0, 4.8) * (1.0 - ramp(t, 8.1, 8.7)) * keep)
+        caps["quat"].set_opacity(ramp(t, 15.0, 16.0) * (1.0 - ramp(t, 17.0, 18.0)) * keep)
+        caps["spin"].set_opacity(ramp(t, 15.2, 16.2) * (1.0 - ramp(t, 24.0, 25.0)) * keep)
         caps["slice"].set_opacity(ramp(t, 21.4, 22.2) * (1.0 - ramp(t, 30.4, 31.2)) * keep)
-        caps["end"].set_opacity(ramp(t, 32.6, 34.0) * keep)
+        caps["end"].set_opacity(ramp(t, 32.6, 34.6) * keep)
         caps["end2"].set_opacity(ramp(t, 33.4, 34.8) * keep)
         caps["formula"].set_opacity(
-            (ramp(t, 2.4, 3.2) * (1.0 - ramp(t, 9.0, 9.8)) + ramp(t, 32.8, 33.6)) * keep
+            ramp(t, 5.0, 6.0) * (1.0 - ramp(t, 9.0, 9.8)) * keep
         )
 
         bar, marker, label = self.slice_hud
@@ -575,8 +575,8 @@ class FourDMandelbrot(ThreeDScene):
         vase = Vase(prof_x, prof_r, mesh)
         win.set_mesh(mesh)
 
-        # full 2D boundary, closed, as a gold outline in the plane
-        outline = VMobject(stroke_color=ManimColor(GOLD), stroke_width=2.4)
+        # full 2D boundary, closed, as a warm-white outline in the plane
+        outline = VMobject(stroke_color=ManimColor(INK), stroke_width=2.0)
         full = loop.copy()
         if np.hypot(*(full[0] - full[-1])) > 1e-9:
             full = np.vstack([full, full[0]])
@@ -592,53 +592,54 @@ class FourDMandelbrot(ThreeDScene):
         outline.set_fill(opacity=0.0)
         outline.set_opacity(0.0)
 
-        blade = VMobject(stroke_color=ManimColor(GOLD), stroke_width=2.0)
+        blade = VMobject(stroke_color=ManimColor(BLUE1), stroke_width=2.0)
         blade.set_points_as_corners(vase.meridian(0.0, 0.0))
         blade.set_fill(opacity=0.0)
         blade.set_opacity(0.0)
 
         # ---------- HUD ----------
-        title = Text("The Mandelbrot set", font="Cambria", font_size=46, color=INK)
-        title.to_corner([-1, 1, 0], buff=0.62)
+        title = Text("The Mandelbrot set", font="Times New Roman",
+                     font_size=72, color=INK)
+        title.move_to([0.0, 1.8, 0.0])
         subtitle = Text(
-            "in four dimensions", font="Cambria", font_size=26, color=DIM
+            "in four dimensions", font="Times New Roman", font_size=40, color=DIM
         )
-        subtitle.next_to(title, DOWN, buff=0.12, aligned_edge=LEFT)
+        subtitle.next_to(title, DOWN, buff=0.12)
 
         formula = MathTex(
-            r"z_{n+1} = z_n^2 + c", font_size=40, color=GOLD
+            r"z_{n+1} = z_n^2 + c", font_size=48, color=BLUE1
         )
-        formula.to_corner([1, -1, 0], buff=0.62)
+        formula.move_to([0.0, -3.5, 0.0])
 
         cap1 = Text(
             "c ∈ ℂ — keep the orbit of 0 bounded",
-            font="Cambria", font_size=25, color=DIM,
+            font="Times New Roman", font_size=36, color=DIM,
         )
-        cap1.to_corner([-1, -1, 0], buff=0.62)
+        cap1.move_to([0.0, -3.0, 0.0])
 
         cap_quat = MathTex(
             r"c = a + b\,i + c\,j + d\,k \in \mathbb{H}",
-            font_size=38, color=CYAN,
+            font_size=48, color=YELLOW,
         )
-        cap_quat.to_corner([-1, -1, 0], buff=0.62)
+        cap_quat.move_to([0.0, -3.0, 0.0])
 
         cap_spin = Text(
             "squaring commutes with rotations of (i, j, k) — so spin the plane",
-            font="Cambria", font_size=25, color=DIM,
+            font="Times New Roman", font_size=36, color=DIM,
         )
-        cap_spin.to_corner([-1, -1, 0], buff=0.62)
+        cap_spin.move_to([0.0, -3.0, 0.0])
 
         cap_slice = Text(
             "cut the 4D solid: the thin filaments go first",
-            font="Cambria", font_size=25, color=DIM,
+            font="Times New Roman", font_size=36, color=DIM,
         )
-        cap_slice.to_corner([-1, -1, 0], buff=0.62)
+        cap_slice.move_to([0.0, -3.0, 0.0])
 
-        cap_end = MathTex(r"\mathcal{M}_4 \subset \mathbb{H}", font_size=54, color=WHITE)
-        cap_end.move_to([-4.0, 0.75, 0.0])
+        cap_end = MathTex(r"\mathcal{M}_4 \subset \mathbb{H}", font_size=72, color=WHITE)
+        cap_end.move_to([0.0, 0.35, 0.0])
         cap_end2 = Text(
             "the quaternion Mandelbrot set\none Mandelbrot, spun through four dimensions",
-            font="Cambria", font_size=22, color=DIM, line_spacing=0.85,
+            font="Times New Roman", font_size=28, color=DIM, line_spacing=0.85,
         )
         cap_end2.next_to(cap_end, DOWN, buff=0.34)
 
@@ -649,18 +650,25 @@ class FourDMandelbrot(ThreeDScene):
         )
         bar.move_to([5.9, 0.0, 0.0])
         marker = Rectangle(
-            width=0.52, height=0.055, fill_color=GOLD, fill_opacity=1.0, stroke_width=0
+            width=0.52, height=0.055, fill_color=BLUE1, fill_opacity=1.0, stroke_width=0
         )
         marker.next_to(bar, LEFT, buff=0.10)
-        wlabel = MathTex(r"w", font_size=30, color=GOLD)
+        wlabel = MathTex(r"w", font_size=30, color=BLUE1)
         wlabel.next_to(bar, UP, buff=0.18)
 
         for m in (title, subtitle, formula, cap1, cap_quat, cap_spin,
                   cap_slice, cap_end, cap_end2, bar, marker, wlabel):
             m.set_opacity(0.0)
-            self.add_fixed_in_frame_mobjects(m)
 
         self.add(image, outline, blade)
+        # text = scene elements (3b1b: no corner HUD); they must be added
+        # AFTER the image so they draw above it
+        for m in (title, subtitle, formula, cap1, cap_quat, cap_spin,
+                  cap_slice):
+            self.add(m)
+        # end card + slider stay screen-fixed (flat outro, HUD control)
+        for m in (cap_end, cap_end2, bar, marker, wlabel):
+            self.add_fixed_in_frame_mobjects(m)
 
         # one pure timeline: every frame is a function of t, so any worker or
         # seek reproduces it exactly

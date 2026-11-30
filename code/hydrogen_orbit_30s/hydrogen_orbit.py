@@ -20,7 +20,8 @@ v2 changes (user 2026-11-26):
   stable + per-sprite dither) so the mesh pipeline's LESS_OR_EQUAL depth test
   composites them like a painter instead of occluding them randomly.
 - Opening shot is the classic-showcase treatment (style-params table: title
-  top-left 46px Cambria, subtitle 26px, gold centred equation, fades only).
+  centred upper 72px Times New Roman, subtitle 40px, blue1 centred equation,
+  fades only).
 """
 import ctypes
 
@@ -29,7 +30,7 @@ import numpy as np
 import real_time_manim  # noqa: F401  MUST precede any manim import
 from real_time_manim import (Scene, ThreeDScene, MathTex, Text, Dot, Mobject,
                              MeshBatch, Animation, smooth, ORIGIN, UL, DL, DOWN,
-                             LEFT, DEGREES, LaggedStart)
+                             LEFT, RIGHT, DEGREES, LaggedStart)
 from real_time_manim.record import fast_record_scene
 from real_time_manim.vulkan_bind import (MLWindow, Write, Succession, Wait,
                                          FadeIn, FadeOut, Transform)
@@ -38,15 +39,15 @@ from real_time_manim.vulkan_bind import (MLWindow, Write, Succession, Wait,
 SEED = 7
 FPS = 60
 
-BG_HEX = "#070b14"
-INK_HEX = "#efe9dc"
-DIM_HEX = "#7b93a6"
-GOLD_HEX = "#f2c66d"
-CYAN_HEX = "#6fd6cd"
-CREAM_HEX = "#fff6e8"
+BG_HEX = "#000000"
+INK_HEX = "#FFFAFB"
+DIM_HEX = "#828481"
+GOLD_HEX = "#17B6CF"   # style v2: BLUE1
+CYAN_HEX = "#FFF000"   # style v2: YELLOW
+CREAM_HEX = "#FFFFFF"
 
-GOLD_RGB = np.array([242, 198, 109], dtype=float) / 255.0
-CYAN_RGB = np.array([111, 214, 205], dtype=float) / 255.0
+GOLD_RGB = np.array([23, 182, 207], dtype=float) / 255.0
+CYAN_RGB = np.array([255, 240, 0], dtype=float) / 255.0
 
 PHI_DEG = 54.7356            # polar angle: the 90-90-90 corner faces the lens
 THETA_START = -150.0         # degrees
@@ -460,32 +461,32 @@ class HydrogenOrbit(ThreeDScene):
 
         # ---- showcase opening HUD ----
         self.title = Text("The Hydrogen Atom", font="Times New Roman",
-                          font_size=46, color=INK_HEX).to_corner(UL, buff=0.62)
+                          font_size=72, color=INK_HEX).move_to([0.0, 1.8, 0.0])
         self.subtitle = Text("the Schrödinger equation, solved as a cloud",
-                             font="Times New Roman", font_size=26,
+                             font="Times New Roman", font_size=40,
                              color=DIM_HEX).next_to(
-                                 self.title, DOWN, buff=0.12,
-                                 aligned_edge=LEFT)
+                                 self.title, DOWN, buff=0.12)
         self.eq = MathTex(
             r"i\hbar\, \frac{\partial}{\partial t} \Psi(r,t) = "
             r"\left[-\frac{\hbar^{2}}{2m}\nabla^{2} + V(r)\right] \Psi(r,t)",
-            font_size=44, color=GOLD_HEX)
+            font_size=48, color=GOLD_HEX)
         self.eq.scale(7.2 / self.eq.width)
-        self.eq_corner = self.eq.copy().scale(4.3 / self.eq.width).to_corner(
-            UL, buff=0.62)
+        self.eq_corner = self.eq.copy().scale(4.3 / self.eq.width).move_to(
+            [0.0, 1.8, 0.0])
 
-        self.label2p = MathTex("2p", font_size=34, color=INK_HEX).to_corner(
-            DL, buff=0.62)
+        self.label2p = MathTex("2p", font_size=34, color=INK_HEX).move_to(
+            [0.0, -3.1, 0.0])
         self.label3d = MathTex(r"3d_{z^2}", font_size=34,
-                               color=INK_HEX).to_corner(DL, buff=0.62)
+                               color=INK_HEX).move_to([0.0, -3.1, 0.0])
         self.label4f = MathTex(r"4f_{xyz}", font_size=34,
-                               color=INK_HEX).to_corner(DL, buff=0.62)
+                               color=INK_HEX).move_to([0.0, -3.1, 0.0])
         self.label_rb = Text("³⁷Rb", font="Times New Roman", font_size=30,
-                             color=INK_HEX).to_corner(DL, buff=0.62)
+                             color=INK_HEX).move_to([0.0, -3.1, 0.0])
         self.caption_rb = Text("1s² 2s² 2p⁶ 3s² 3p⁶ 4s² 3d¹⁰ 4p⁶ 5s¹",
-                               font="Times New Roman", font_size=22,
-                               color=DIM_HEX).next_to(self.label_rb, 0,
+                               font="Times New Roman", font_size=28,
+                               color=DIM_HEX).next_to(self.label_rb, RIGHT,
                                                       buff=0.35)
+        self.label_rb.next_to(self.caption_rb, LEFT, buff=0.35)
         self.nucleus = Dot(radius=0.035, color=CREAM_HEX)
 
     def construct(self):

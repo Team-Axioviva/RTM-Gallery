@@ -98,23 +98,23 @@ FORMULA = (26.0, 1.5)       # zeta(-1) formula fade-in
 FADE = (29.0, 1.0)          # global fade to background
 
 # palette (rtm-style-params)
-GOLD = "#f2c66d"
-GOLD_RGB = np.array([0.949, 0.776, 0.427], np.float32)
-WHITE = "#fff6e8"
-WHITE_RGB = np.array([1.000, 0.964, 0.910], np.float32)
-BG_RGB = np.array([0.0275, 0.0431, 0.0784])
+GOLD = "#17B6CF"   # style v2: BLUE1
+GOLD_RGB = np.array([0.090, 0.714, 0.812], np.float32)
+WHITE = "#FFFFFF"
+WHITE_RGB = np.array([1.000, 1.000, 1.000], np.float32)
+BG_RGB = np.array([0.0, 0.0, 0.0])
 
 # lighting (fixed world light; plates turn under it)
 STEEL = np.array([0.55, 0.60, 0.68], np.float32)
-AMBIENT, DIFFUSE = 0.20, 0.95
-SPEC, SPEC_N = 0.35, 8
-RIM, RIM_N = 0.25, 4
+AMBIENT, DIFFUSE = 0.30, 0.90
+SPEC, SPEC_N = 0.12, 32
+RIM, RIM_N = 0.15, 4
 LIGHT = np.array([0.55, 0.30, 0.78], np.float64)
 LIGHT /= np.linalg.norm(LIGHT)
 HALFV = VIEW + LIGHT
 HALFV /= np.linalg.norm(HALFV)
-SPEC_COL = np.array([1.0, 0.94, 0.82], np.float32)
-RIM_COL = np.array([0.32, 0.80, 0.78], np.float32)
+SPEC_COL = np.array([1.0, 1.0, 1.0], np.float32)
+RIM_COL = np.array([0.09, 0.71, 0.81], np.float32)
 
 # ----------------------------------------------------------------- helpers
 def smoothstep(x):
@@ -198,7 +198,7 @@ def shade_face(n):
     ndl = max(float(n @ LIGHT), 0.0)
     ndh = max(float(n @ HALFV), 0.0)
     rim = min(max(1.0 - float(n @ VIEW), 0.0), 1.0) ** RIM_N
-    c = (STEEL * (AMBIENT + DIFFUSE * ndl ** 0.85)
+    c = (STEEL * (AMBIENT + DIFFUSE * ndl ** 0.80)
          + SPEC_COL * (SPEC * ndh ** SPEC_N)
          + RIM_COL * (RIM * rim))
     return np.clip(c, 0.0, 1.0)
@@ -324,16 +324,16 @@ class CasimirScene(ThreeDScene):
         for txt in counter_strings():
             lab = TypstMath(txt, font_size=38).set_color(GOLD)
             lab.set_opacity(0.0)
-            lab.to_corner([-1, -1, 0], buff=0.62)
+            lab.move_to([0.0, -2.8, 0.0])
             labels.append(lab)
 
         formula = TypstMath(
             "zeta(-1) = 1 + 2 + 3 + dots.c = -frac(1, 12)",
-            font_size=40,
-        ).set_color(GOLD).set_opacity(0.0).to_corner([1, -1, 0], buff=0.62)
+            font_size=48,
+        ).set_color(GOLD).set_opacity(0.0).move_to([0.0, -3.0, 0.0])
 
         fade = Rectangle(width=14.6, height=8.6, stroke_width=0.0)
-        fade.set_fill("#070b14", 0.0)
+        fade.set_fill("#000000", 0.0)
 
         self.add_fixed_in_frame_mobjects(*labels, formula, fade)
 
